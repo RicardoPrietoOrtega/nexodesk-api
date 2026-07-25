@@ -30,7 +30,11 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-.vscode/
+
+# Ignorar configuraciones personales de VS Code.
+.vscode/*
+
+# Compartir únicamente la configuración útil para todo el equipo.
 !.vscode/settings.json
 !.vscode/extensions.json
 
