@@ -34,6 +34,7 @@ La configuración inicial incluye:
 * Validación del esquema mediante Hibernate.
 * Endpoint de salud mediante Spring Boot Actuator.
 * Prueba de contexto con PostgreSQL mediante Testcontainers.
+* Integracion continua mediante GitHub Actions.
 
 Todavía no están implementados:
 
@@ -144,6 +145,15 @@ Ejecuta la verificación completa del proyecto:
 ```
 
 Las pruebas de integración utilizan Testcontainers para iniciar una instancia temporal de PostgreSQL. Docker debe estar disponible durante su ejecución.
+
+## Integración continua
+GitHub Actions ejecuta automáticamente la verificación completa del proyecto en cada pull request dirigido a `main` y en cada cambio integrado en esa rama.
+
+El workflow ejecuta:
+
+```bash
+./mvnw --batch-mode clean verify
+```
 
 ## Base de datos
 
