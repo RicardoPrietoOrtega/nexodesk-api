@@ -1,4 +1,4 @@
-package com.ricardoprieto.nexodesk_api;
+package com.ricardoprieto.nexodesk;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;

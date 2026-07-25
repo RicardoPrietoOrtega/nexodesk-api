@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: nexodesk-api
+
+  jpa:
+    # Hibernate comprobará que las entidades coincidan con las migraciones,
+    # pero no tendrá permiso para crear o modificar tablas.
+    hibernate:
+      ddl-auto: validate
+
+    # Evita mantener abierta la sesión de persistencia durante la respuesta HTTP.
+    open-in-view: false
+
+    properties:
+      hibernate:
+        # Todas las fechas se manejarán internamente en UTC.
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+  endpoint:
+    health:
+      # Evita publicar detalles internos de servicios y base de datos.
+      show-details: never
