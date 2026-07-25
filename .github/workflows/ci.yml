@@ -1,0 +1,36 @@
+name: Integración continua
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+# El workflow solo necesita leer el contenido del repositorio.
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Compilar y ejecutar pruebas
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+
+      - name: Dar permisos de ejecución a Maven Wrapper
+        run: chmod +x mvnw
+
+      - name: Verificar el proyecto
+        run: ./mvnw --batch-mode clean verify
