@@ -1,0 +1,33 @@
+services:
+  postgres:
+    # Se fija la versión para que el entorno sea reproducible.
+    image: postgres:18.4-alpine
+    container_name: nexodesk-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+    volumes:
+      # PostgreSQL 18 utiliza /var/lib/postgresql como volumen persistente.
+      - datos_postgres:/var/lib/postgresql
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  datos_postgres:
+    name: nexodesk-datos-postgres
