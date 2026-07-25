@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-boot-dev-pack",
+    "ms-vscode-remote.remote-wsl",
+    "ms-azuretools.vscode-containers",
+    "GitHub.vscode-pull-request-github",
+    "redhat.vscode-yaml",
+    "editorconfig.editorconfig"
+  ]
+}
