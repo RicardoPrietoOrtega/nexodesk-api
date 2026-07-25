@@ -2,19 +2,18 @@
   "files.eol": "\n",
   "editor.formatOnSave": true,
   "java.configuration.updateBuildConfiguration": "automatic",
-
   "[java]": {
     "editor.defaultFormatter": "redhat.java",
     "editor.codeActionsOnSave": {
       "source.organizeImports": "explicit"
     }
   },
-
   "[yaml]": {
-    "editor.defaultFormatter": "redhat.vscode-yaml"
+    "editor.defaultFormatter": "redhat.vscode-yaml",
+    "files.insertFinalNewline": true
   },
-
   "[json]": {
-    "editor.defaultFormatter": "vscode.json-language-features"
+    "editor.defaultFormatter": "vscode.json-language-features",
+    "files.insertFinalNewline": true
   }
 }
