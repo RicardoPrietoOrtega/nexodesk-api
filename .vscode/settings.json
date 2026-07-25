@@ -1,5 +1,6 @@
 {
   "files.eol": "\n",
+  "files.insertFinalNewline": true,
   "editor.formatOnSave": true,
   "java.configuration.updateBuildConfiguration": "automatic",
   "[java]": {
@@ -9,11 +10,9 @@
     }
   },
   "[yaml]": {
-    "editor.defaultFormatter": "redhat.vscode-yaml",
-    "files.insertFinalNewline": true
+    "editor.defaultFormatter": "redhat.vscode-yaml"
   },
   "[json]": {
-    "editor.defaultFormatter": "vscode.json-language-features",
-    "files.insertFinalNewline": true
+    "editor.defaultFormatter": "vscode.json-language-features"
   }
 }
