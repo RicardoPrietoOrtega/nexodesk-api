@@ -16,15 +16,18 @@ import com.ricardoprieto.nexodesk.autenticacion.infraestructura.seguridad.Usuari
 public class AutenticarUsuarioService {
 
     private final AuthenticationManager authenticationManager;
+    private final EmisorTokenAcceso emisorTokenAcceso;
 
     public AutenticarUsuarioService(
-            AuthenticationManager authenticationManager) {
+            AuthenticationManager authenticationManager,
+            EmisorTokenAcceso emisorTokenAcceso) {
 
         this.authenticationManager = authenticationManager;
+        this.emisorTokenAcceso = emisorTokenAcceso;
     }
 
     /**
-     * Autentica al usuario mediante la infraestructura de Spring Security.
+     * Autentica al usuario y emite su token de acceso.
      */
     public AutenticarUsuarioResultado autenticar(
             AutenticarUsuarioComando comando) {
@@ -46,7 +49,15 @@ public class AutenticarUsuarioService {
                     "El principal autenticado no es válido");
         }
 
+        TokenAcceso tokenAcceso = emisorTokenAcceso.emitir(
+                principal.getId(),
+                principal.getUsername(),
+                principal.getRol());
+
         return new AutenticarUsuarioResultado(
+                tokenAcceso.valor(),
+                tokenAcceso.tipoToken(),
+                tokenAcceso.expiraEn(),
                 principal.getId(),
                 principal.getUsername(),
                 principal.getRol());
