@@ -17,13 +17,16 @@ public class AutenticarUsuarioService {
 
     private final AuthenticationManager authenticationManager;
     private final EmisorTokenAcceso emisorTokenAcceso;
+    private final RegistrarSesionAccesoService registrarSesionAccesoService;
 
     public AutenticarUsuarioService(
             AuthenticationManager authenticationManager,
-            EmisorTokenAcceso emisorTokenAcceso) {
+            EmisorTokenAcceso emisorTokenAcceso,
+            RegistrarSesionAccesoService registrarSesionAccesoService) {
 
         this.authenticationManager = authenticationManager;
         this.emisorTokenAcceso = emisorTokenAcceso;
+        this.registrarSesionAccesoService = registrarSesionAccesoService;
     }
 
     /**
@@ -53,6 +56,10 @@ public class AutenticarUsuarioService {
                 principal.getId(),
                 principal.getUsername(),
                 principal.getRol());
+
+        registrarSesionAccesoService.registrar(
+                principal.getId(),
+                tokenAcceso);
 
         return new AutenticarUsuarioResultado(
                 tokenAcceso.valor(),

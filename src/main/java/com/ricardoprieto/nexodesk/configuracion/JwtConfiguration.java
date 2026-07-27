@@ -9,7 +9,10 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -19,6 +22,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 
 import com.ricardoprieto.nexodesk.autenticacion.infraestructura.seguridad.JwtPropiedades;
+import com.ricardoprieto.nexodesk.autenticacion.infraestructura.seguridad.SesionJwtValidator;
 
 /**
  * Configura la firma y validación de los tokens JWT.
@@ -73,16 +77,21 @@ public class JwtConfiguration {
     @Bean
     JwtDecoder jwtDecoder(
             SecretKey jwtSecretKey,
-            JwtPropiedades propiedades) {
+            JwtPropiedades propiedades,
+            SesionJwtValidator sesionJwtValidator) {
 
         NimbusJwtDecoder decoder = NimbusJwtDecoder
                 .withSecretKey(jwtSecretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
 
+        OAuth2TokenValidator<Jwt> validacionPredeterminada = JwtValidators.createDefaultWithIssuer(
+                propiedades.emisor());
+
         decoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer(
-                        propiedades.emisor()));
+                new DelegatingOAuth2TokenValidator<>(
+                        validacionPredeterminada,
+                        sesionJwtValidator));
 
         return decoder;
     }
