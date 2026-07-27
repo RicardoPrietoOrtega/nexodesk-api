@@ -25,12 +25,7 @@ import jakarta.servlet.DispatcherType;
 @Configuration(proxyBeanMethods = false)
 public class SeguridadConfiguration {
 
-    private final JwtAuthenticationConverter jwtAuthenticationConverter;
     private static final String ENDPOINT_INICIAR_SESION = "/api/v1/autenticacion/iniciar-sesion";
-
-    SeguridadConfiguration(JwtAuthenticationConverter jwtAuthenticationConverter) {
-        this.jwtAuthenticationConverter = jwtAuthenticationConverter;
-    }
 
     /**
      * Codifica y verifica las contraseñas de los usuarios.
