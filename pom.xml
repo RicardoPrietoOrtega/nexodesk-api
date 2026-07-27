@@ -55,6 +55,12 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
+        <!-- Validación de JWT enviados como Bearer tokens. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
         <!-- Validación declarativa de DTO y parámetros. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

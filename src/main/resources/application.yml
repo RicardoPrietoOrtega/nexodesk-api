@@ -31,3 +31,10 @@ management:
     health:
       # Evita publicar detalles internos de servicios y base de datos.
       show-details: never
+
+nexodesk:
+  seguridad:
+    jwt:
+      secreto-base64: ${NEXODESK_JWT_SECRET_BASE64}
+      emisor: ${NEXODESK_JWT_ISSUER:nexodesk-api}
+      duracion: ${NEXODESK_JWT_DURATION:PT30M}

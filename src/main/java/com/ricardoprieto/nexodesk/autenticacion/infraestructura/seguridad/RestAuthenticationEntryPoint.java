@@ -2,15 +2,16 @@ package com.ricardoprieto.nexodesk.autenticacion.infraestructura.seguridad;
 
 import java.io.IOException;
 
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Delega los errores de acceso de Spring Security al manejador global.
@@ -33,6 +34,9 @@ public class RestAuthenticationEntryPoint
             HttpServletResponse response,
             AuthenticationException exception)
             throws IOException, ServletException {
+
+        response.setHeader(
+                HttpHeaders.WWW_AUTHENTICATE, "Bearer");
 
         exceptionResolver.resolveException(
                 request,
