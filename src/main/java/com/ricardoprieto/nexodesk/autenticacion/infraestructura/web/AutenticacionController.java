@@ -1,6 +1,10 @@
 package com.ricardoprieto.nexodesk.autenticacion.infraestructura.web;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -9,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ricardoprieto.nexodesk.autenticacion.aplicacion.AutenticarUsuarioComando;
 import com.ricardoprieto.nexodesk.autenticacion.aplicacion.AutenticarUsuarioResultado;
 import com.ricardoprieto.nexodesk.autenticacion.aplicacion.AutenticarUsuarioService;
+import com.ricardoprieto.nexodesk.autenticacion.aplicacion.CerrarSesionService;
 
 import jakarta.validation.Valid;
 
@@ -20,11 +25,14 @@ import jakarta.validation.Valid;
 public class AutenticacionController {
 
     private final AutenticarUsuarioService autenticarUsuarioService;
+    private final CerrarSesionService cerrarSesionService;
 
     public AutenticacionController(
-            AutenticarUsuarioService autenticarUsuarioService) {
+            AutenticarUsuarioService autenticarUsuarioService,
+            CerrarSesionService cerrarSesionService) {
 
         this.autenticarUsuarioService = autenticarUsuarioService;
+        this.cerrarSesionService = cerrarSesionService;
     }
 
     /**
@@ -43,4 +51,17 @@ public class AutenticacionController {
         return ResponseEntity.ok(
                 IniciarSesionRespuesta.desde(resultado));
     }
+
+    @PostMapping("/cerrar-sesion")
+    public ResponseEntity<Void> cerrarSesion(
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID jti = UUID.fromString(jwt.getId());
+
+        UUID usuarioId = UUID.fromString(jwt.getClaimAsString("usuarioId"));
+
+        cerrarSesionService.cerrar(jti, usuarioId);
+
+        return ResponseEntity.noContent().build();
+    }
+
 }
