@@ -52,6 +52,8 @@ class JwtAutenticacionIntegrationTest {
 
     private static final String ENDPOINT_INICIAR_SESION = "/api/v1/autenticacion/iniciar-sesion";
 
+    private static final String ENDPOINT_CERRAR_SESION = "/api/v1/autenticacion/cerrar-sesion";
+
     private static final String ENDPOINT_PROTEGIDO = "/api/v1/pruebas/autenticacion";
 
     private static final String CREDENCIALES_INVALIDAS = "Las credenciales proporcionadas no son válidas";
@@ -483,6 +485,118 @@ class JwtAutenticacionIntegrationTest {
 
                         jsonPath("$.detail")
                                 .value(CREDENCIALES_INVALIDAS));
+    }
+
+    @Test
+    void debeCerrarLaSesionYRechazarElMismoToken()
+            throws Exception {
+
+        CrearUsuarioResultado usuario = crearUsuario(
+                "Usuario que cierra sesión",
+                "cerrar.sesion@nexodesk.com",
+                "ContrasenaSegura123",
+                RolUsuario.AGENTE);
+
+        String token = extraerToken(
+                iniciarSesion(
+                        usuario.correo(),
+                        "ContrasenaSegura123"));
+
+        Jwt jwt = jwtDecoder.decode(token);
+        UUID jti = UUID.fromString(jwt.getId());
+
+        mockMvc.perform(
+                post(ENDPOINT_CERRAR_SESION)
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + token))
+                .andExpectAll(
+                        status().isNoContent(),
+                        content().string(""));
+
+        SesionAcceso sesion = sesionAccesoRepository
+                .findByJti(jti)
+                .orElseThrow();
+
+        assertThat(sesion.getRevocadoEn()).isNotNull();
+
+        mockMvc.perform(
+                get(ENDPOINT_PROTEGIDO)
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + token)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isUnauthorized(),
+                        jsonPath("$.status").value(401),
+                        jsonPath("$.detail")
+                                .value(CREDENCIALES_INVALIDAS));
+    }
+
+    @Test
+    void debeRechazarElCierreDeSesionSinBearer()
+            throws Exception {
+
+        mockMvc.perform(
+                post(ENDPOINT_CERRAR_SESION))
+                .andExpectAll(
+                        status().isUnauthorized(),
+                        header().string(
+                                HttpHeaders.WWW_AUTHENTICATE,
+                                "Bearer"),
+                        jsonPath("$.status").value(401),
+                        jsonPath("$.detail")
+                                .value(CREDENCIALES_INVALIDAS));
+    }
+
+    @Test
+    void debeRevocarSoloLaSesionUtilizada()
+            throws Exception {
+
+        CrearUsuarioResultado usuario = crearUsuario(
+                "Usuario con dos sesiones",
+                "dos.sesiones@nexodesk.com",
+                "ContrasenaSegura123",
+                RolUsuario.AGENTE);
+
+        String primerToken = extraerToken(
+                iniciarSesion(
+                        usuario.correo(),
+                        "ContrasenaSegura123"));
+
+        String segundoToken = extraerToken(
+                iniciarSesion(
+                        usuario.correo(),
+                        "ContrasenaSegura123"));
+
+        Jwt primerJwt = jwtDecoder.decode(primerToken);
+        Jwt segundoJwt = jwtDecoder.decode(segundoToken);
+
+        mockMvc.perform(
+                post(ENDPOINT_CERRAR_SESION)
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + primerToken))
+                .andExpect(status().isNoContent());
+
+        SesionAcceso primeraSesion = sesionAccesoRepository
+                .findByJti(UUID.fromString(primerJwt.getId()))
+                .orElseThrow();
+
+        SesionAcceso segundaSesion = sesionAccesoRepository
+                .findByJti(UUID.fromString(segundoJwt.getId()))
+                .orElseThrow();
+
+        assertThat(primeraSesion.getRevocadoEn()).isNotNull();
+        assertThat(segundaSesion.getRevocadoEn()).isNull();
+
+        mockMvc.perform(
+                get(ENDPOINT_PROTEGIDO)
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + segundoToken)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
     }
 
     private CrearUsuarioResultado crearUsuario(
