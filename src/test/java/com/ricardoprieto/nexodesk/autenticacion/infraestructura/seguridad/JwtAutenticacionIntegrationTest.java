@@ -34,6 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.jayway.jsonpath.JsonPath;
 import com.ricardoprieto.nexodesk.TestcontainersConfiguration;
+import com.ricardoprieto.nexodesk.autenticacion.dominio.SesionAcceso;
+import com.ricardoprieto.nexodesk.autenticacion.infraestructura.persistencia.SesionAccesoRepository;
 import com.ricardoprieto.nexodesk.usuarios.aplicacion.CrearUsuarioComando;
 import com.ricardoprieto.nexodesk.usuarios.aplicacion.CrearUsuarioResultado;
 import com.ricardoprieto.nexodesk.usuarios.aplicacion.CrearUsuarioService;
@@ -68,6 +70,9 @@ class JwtAutenticacionIntegrationTest {
 
     @Autowired
     private JwtPropiedades jwtPropiedades;
+
+    @Autowired
+    private SesionAccesoRepository sesionAccesoRepository;
 
     @Test
     void debeEmitirUnJwtConLosClaimsEsperados()
@@ -300,6 +305,186 @@ class JwtAutenticacionIntegrationTest {
                                 .value(CREDENCIALES_INVALIDAS));
     }
 
+    @Test
+    void debeRegistrarLaSesionAlIniciarSesion()
+            throws Exception {
+
+        CrearUsuarioResultado usuario = crearUsuario(
+                "Usuario con sesión",
+                "sesion@nexodesk.com",
+                "ContrasenaSegura123",
+                RolUsuario.AGENTE);
+
+        String token = extraerToken(
+                iniciarSesion(
+                        usuario.correo(),
+                        "ContrasenaSegura123"));
+
+        Jwt jwt = jwtDecoder.decode(token);
+
+        SesionAcceso sesion = sesionAccesoRepository
+                .findByJti(UUID.fromString(jwt.getId()))
+                .orElseThrow();
+
+        assertThat(sesion.getJti())
+                .isEqualTo(UUID.fromString(jwt.getId()));
+
+        assertThat(sesion.getUsuario().getId())
+                .isEqualTo(usuario.id());
+
+        assertThat(sesion.getEmitidoEn())
+                .isEqualTo(jwt.getIssuedAt());
+
+        assertThat(sesion.getExpiraEn())
+                .isEqualTo(jwt.getExpiresAt());
+
+        assertThat(sesion.getRevocadoEn())
+                .isNull();
+    }
+
+    @Test
+    void debeRechazarUnTokenSinSesionRegistrada()
+            throws Exception {
+
+        CrearUsuarioResultado usuario = crearUsuario(
+                "Usuario sin sesión",
+                "sin.sesion@nexodesk.com",
+                "ContrasenaSegura123",
+                RolUsuario.SOLICITANTE);
+
+        String token = crearTokenSinSesion(usuario);
+
+        mockMvc.perform(
+                get(ENDPOINT_PROTEGIDO)
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + token)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isUnauthorized(),
+
+                        header().string(
+                                HttpHeaders.WWW_AUTHENTICATE,
+                                "Bearer"),
+
+                        content().contentTypeCompatibleWith(
+                                MediaType.APPLICATION_PROBLEM_JSON),
+
+                        jsonPath("$.status").value(401),
+
+                        jsonPath("$.detail")
+                                .value(CREDENCIALES_INVALIDAS));
+    }
+
+    @Test
+    void debeRechazarUnTokenConSesionRevocada()
+            throws Exception {
+
+        CrearUsuarioResultado usuario = crearUsuario(
+                "Usuario revocado",
+                "revocado@nexodesk.com",
+                "ContrasenaSegura123",
+                RolUsuario.AGENTE);
+
+        String token = extraerToken(
+                iniciarSesion(
+                        usuario.correo(),
+                        "ContrasenaSegura123"));
+
+        Jwt jwt = jwtDecoder.decode(token);
+
+        SesionAcceso sesion = sesionAccesoRepository
+                .findByJti(UUID.fromString(jwt.getId()))
+                .orElseThrow();
+
+        sesion.revocar(Instant.now());
+        sesionAccesoRepository.saveAndFlush(sesion);
+
+        mockMvc.perform(
+                get(ENDPOINT_PROTEGIDO)
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + token)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isUnauthorized(),
+
+                        header().string(
+                                HttpHeaders.WWW_AUTHENTICATE,
+                                "Bearer"),
+
+                        content().contentTypeCompatibleWith(
+                                MediaType.APPLICATION_PROBLEM_JSON),
+
+                        jsonPath("$.status").value(401),
+
+                        jsonPath("$.detail")
+                                .value(CREDENCIALES_INVALIDAS));
+    }
+
+    @Test
+    void debeRechazarUnTokenConIdentidadDistinta()
+            throws Exception {
+
+        CrearUsuarioResultado propietario = crearUsuario(
+                "Propietario de sesión",
+                "propietario@nexodesk.com",
+                "ContrasenaSegura123",
+                RolUsuario.AGENTE);
+
+        CrearUsuarioResultado otroUsuario = crearUsuario(
+                "Otro usuario",
+                "otro.usuario@nexodesk.com",
+                "ContrasenaSegura123",
+                RolUsuario.SOLICITANTE);
+
+        String tokenOriginal = extraerToken(
+                iniciarSesion(
+                        propietario.correo(),
+                        "ContrasenaSegura123"));
+
+        Jwt jwtOriginal = jwtDecoder.decode(tokenOriginal);
+
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(jwtPropiedades.emisor())
+                .subject(otroUsuario.id().toString())
+                .issuedAt(jwtOriginal.getIssuedAt())
+                .expiresAt(jwtOriginal.getExpiresAt())
+                .id(jwtOriginal.getId())
+                .claim(
+                        "usuarioId",
+                        otroUsuario.id().toString())
+                .claim(
+                        "correo",
+                        otroUsuario.correo())
+                .claim(
+                        "rol",
+                        otroUsuario.rol().name())
+                .build();
+
+        String tokenConIdentidadDistinta = jwtEncoder.encode(
+                JwtEncoderParameters.from(claims))
+                .getTokenValue();
+
+        mockMvc.perform(
+                get(ENDPOINT_PROTEGIDO)
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + tokenConIdentidadDistinta)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isUnauthorized(),
+
+                        header().string(
+                                HttpHeaders.WWW_AUTHENTICATE,
+                                "Bearer"),
+
+                        jsonPath("$.status").value(401),
+
+                        jsonPath("$.detail")
+                                .value(CREDENCIALES_INVALIDAS));
+    }
+
     private CrearUsuarioResultado crearUsuario(
             String nombre,
             String correo,
@@ -389,6 +574,37 @@ class JwtAutenticacionIntegrationTest {
                 .expiresAt(
                         ahora.minus(
                                 Duration.ofMinutes(5)))
+                .id(UUID.randomUUID().toString())
+                .claim(
+                        "usuarioId",
+                        usuario.id().toString())
+                .claim(
+                        "correo",
+                        usuario.correo())
+                .claim(
+                        "rol",
+                        usuario.rol().name())
+                .build();
+
+        return jwtEncoder.encode(
+                JwtEncoderParameters.from(claims))
+                .getTokenValue();
+    }
+
+    private String crearTokenSinSesion(
+            CrearUsuarioResultado usuario) {
+
+        Instant ahora = Instant.now()
+                .truncatedTo(
+                        java.time.temporal.ChronoUnit.SECONDS);
+
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(jwtPropiedades.emisor())
+                .subject(usuario.id().toString())
+                .issuedAt(ahora)
+                .expiresAt(
+                        ahora.plus(
+                                jwtPropiedades.duracion()))
                 .id(UUID.randomUUID().toString())
                 .claim(
                         "usuarioId",

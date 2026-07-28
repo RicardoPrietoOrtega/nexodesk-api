@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
+import java.time.temporal.ChronoUnit;
+
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -62,15 +64,17 @@ public class JwtEmisorTokenAcceso
                 rol,
                 "El rol del usuario es obligatorio");
 
-        Instant emitidoEn = clock.instant();
+        Instant emitidoEn = clock.instant()
+                .truncatedTo(ChronoUnit.SECONDS);
         Instant expiraEn = emitidoEn.plus(propiedades.duracion());
+        UUID jti = UUID.randomUUID();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(propiedades.emisor())
                 .subject(usuarioId.toString())
                 .issuedAt(emitidoEn)
                 .expiresAt(expiraEn)
-                .id(UUID.randomUUID().toString())
+                .id(jti.toString())
                 .claim(
                         CLAIM_USUARIO_ID,
                         usuarioId.toString())
@@ -88,6 +92,8 @@ public class JwtEmisorTokenAcceso
         return new TokenAcceso(
                 jwt.getTokenValue(),
                 TIPO_TOKEN,
+                jti,
+                emitidoEn,
                 expiraEn);
     }
 }
